@@ -8,8 +8,8 @@ const Profile = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
+    // localStorage.removeItem('token');
+    // localStorage.removeItem('refreshToken');
     navigate('/');
   };
 

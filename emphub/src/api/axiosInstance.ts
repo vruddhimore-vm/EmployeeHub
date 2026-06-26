@@ -1,15 +1,35 @@
+// src/axiosInstance.ts
+
 import axios from 'axios';
-
-
+import {
+  getAccessToken,
+  setAccessToken,
+  clearAccessToken,
+} from '../auth/authToken';
 
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL + '/api',
+  baseURL: `${import.meta.env.VITE_API_BASE_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
 });
 
-// Attach token automatically
+// REQUEST INTERCEPTOR
+axiosInstance.interceptors.request.use(
+  (config) => {
+    const token = getAccessToken();
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
+
+// RESPONSE INTERCEPTOR
 axiosInstance.interceptors.response.use(
   (response) => response,
 
@@ -23,30 +43,29 @@ axiosInstance.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const refreshToken =
-          localStorage.getItem('refreshToken');
-
         const response = await axios.post(
           `${import.meta.env.VITE_API_BASE_URL}/api/auth/refresh`,
+          {},
           {
-            refreshToken,
+            withCredentials: true,
           },
         );
 
-        const newAccessToken =
-          response.data.accessToken;
+        const newAccessToken = response.data.accessToken;
 
-        localStorage.setItem('token',newAccessToken);
+        // Update memory token
+        setAccessToken(newAccessToken);
 
+        // Retry original request
         originalRequest.headers.Authorization =
           `Bearer ${newAccessToken}`;
 
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
+        clearAccessToken();
 
-        // window.location.href = '/';
+        // Optional:
+        // window.location.href = '/login';
 
         return Promise.reject(refreshError);
       }

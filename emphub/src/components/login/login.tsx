@@ -2,19 +2,21 @@ import { Form, Input, Button, Card, Typography } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { login as loginApi } from '../../api/queries/userLogin'
+import { useAuth } from '../../auth/authcontext';
 
 const { Title } = Typography;
 
 const Login = () => {
   const navigate = useNavigate();
-
+const { setAccessToken } = useAuth();
   const handleFinish = async (values: { email: string; password: string }) => {
     try {
       console.log('Login Data:', values);
       const data = await loginApi(values);
       // `loginApi` already stores token in localStorage (see API helper)
-      // You can perform navigation here after successful login
-      console.log('data', data);
+      // Use the token value returned directly from the response body.
+      const token = data.accessToken ?? data.access_token ?? data.token;
+      setAccessToken(token ?? null);
       navigate('/profile'); // Redirect to profile page after login
     } catch (error) {
       console.error('Login failed', error);
